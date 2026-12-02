@@ -244,6 +244,24 @@ class NearestTest(g.unittest.TestCase):
         g.np.testing.assert_almost_equal(closest[0], [0.0, 0.0, -0.25])
         self.assertEqual(closest_face_index[0], 1)
 
+    def test_small_triangles(self):
+        # a point on one of two small triangles must return that triangle
+        # and itself as the closest point, whatever the size of the mesh
+        for scale in [1.0, 1e-3, 5e-4, 1e-4, 1e-6]:
+            mesh = g.trimesh.Trimesh(
+                vertices=scale
+                * g.np.array(
+                    [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], dtype=g.np.float64
+                ),
+                faces=[[0, 1, 3], [2, 3, 1]],
+                process=False,
+            )
+            point = scale * g.np.array([[0.1, 0.8, 0.0]])
+            closest, distance, face = g.trimesh.proximity.closest_point(mesh, point)
+            assert face[0] == 0
+            g.np.testing.assert_allclose(closest, point, atol=1e-12 * scale)
+            assert distance[0] < 1e-12 * scale
+
     def test_unreferenced_vertex(self):
         # check to see that meshes with unreferenced vertices
         # return correct values and ignore the unreferenced points

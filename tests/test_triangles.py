@@ -151,6 +151,30 @@ class TrianglesTest(g.unittest.TestCase):
             closest = g.trimesh.triangles.closest_point(triangles, points)
         g.np.testing.assert_allclose(closest, expected)
 
+    def test_closest_scale_invariant(self):
+        # the closest point must not depend on the units: scaling the
+        # triangles and points by `scale` must scale the result by `scale`
+        rng = g.np.random.default_rng(0)
+        triangles = rng.normal(size=(1000, 3, 3))
+        points = rng.normal(size=(1000, 3))
+        # points on the triangles, which are inside the face region
+        bary = rng.dirichlet([1, 1, 1], size=1000)
+        on_face = (triangles * bary[:, :, None]).sum(axis=1)
+
+        reference = g.trimesh.triangles.closest_point(triangles, points)
+        g.np.testing.assert_allclose(
+            g.trimesh.triangles.closest_point(triangles, on_face),
+            on_face,
+            atol=1e-12,
+        )
+        for scale in [1e-6, 1e-4, 1e-2, 1e2, 1e4]:
+            closest = g.trimesh.triangles.closest_point(triangles * scale, points * scale)
+            g.np.testing.assert_allclose(closest / scale, reference, atol=1e-9)
+            closest = g.trimesh.triangles.closest_point(
+                triangles * scale, on_face * scale
+            )
+            g.np.testing.assert_allclose(closest / scale, on_face, atol=1e-9)
+
     def test_degenerate(self):
         tri = [
             [[0, 0, 0], [1, 0, 0], [-0.5, 0, 0]],
